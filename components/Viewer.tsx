@@ -190,7 +190,9 @@ export default function Viewer() {
       const ext = exportFormat === 'png' ? 'png' : exportFormat;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${model}_${motion}_${anim}.${ext}`.replace(/[^\w.-]+/g, '_');
+      const nice = (k: string) => (MODELS[k]?.label ?? k).replace(/ \(local\)$/, '');
+      const parts = model === motion ? [nice(model), anim] : [nice(model), 'with', nice(motion), anim];
+      a.download = `${parts.join('_')}.${ext}`.replace(/[^\w.-]+/g, '_');
       document.body.appendChild(a);
       a.click();
       a.remove();
