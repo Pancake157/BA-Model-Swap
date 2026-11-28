@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*
+*.log
+.DS_Store
+# Model files and the manifest are local to each checkout (see public/models/README.md)
+public/models/*.glb
+public/models/*.vrm
+public/models/*.gltf
+public/models/manifest.json
