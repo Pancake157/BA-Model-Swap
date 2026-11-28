@@ -16,14 +16,15 @@ Production: `npm run build && npm start`.
 
 ## Add models
 
-Drag a `.glb` or `.vrm` file onto the page (it stays on your computer), or list files in
-`public/models/manifest.json`. See `public/models/README.md`. No models are bundled.
+Drag a `.glb` or `.vrm` file onto the page (it stays on your computer), or build a library with
+search, icons and a random pick using `npm run catalog`. See `public/models/README.md`. No models are bundled.
 
 ## Features
 
 - Motion swap between rigs with different bone naming (Mixamo, Bip001, VRM, Blender-style names)
 - Toon shading, rim light, outlines
 - Play / pause / frame step / scrub; Space, arrow keys, Home
+- Model library: search, icon grid, random pick, cached and checksum-verified downloads
 - Shareable link (`?model=…&motion=…&animation=…`) for models listed in the manifest
 - Export PNG, GIF, animated WebP, optionally with transparent background
 

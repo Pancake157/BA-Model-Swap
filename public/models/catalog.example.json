@@ -1,0 +1,16 @@
+{
+  "base": "/models/",
+  "models": [
+    {
+      "id": "hero",
+      "name": "Hero (Casual)",
+      "character": "Hero",
+      "variant": "Casual",
+      "file": "Hero (Casual).glb",
+      "icon": "icons/Hero.png",
+      "tags": ["example"],
+      "size": 2211920,
+      "sha": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

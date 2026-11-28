@@ -8,11 +8,14 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { retargetClips, matchBones, humanoidMap } from '@/lib/retarget';
 import { Toon, DEFAULT_TOON, type ToonSettings } from '@/lib/toon';
 import { exportAnimation, type ExportFormat } from '@/lib/exporter';
+import { loadCatalog, fetchModel, type LibraryEntry } from '@/lib/library';
+import { Library } from '@/components/Library';
 
 // ---- Model registry ----
-// Starts empty. Models listed in public/models/manifest.json are added on load (see manifest.example.json),
+// Starts empty. Models listed in public/models/catalog.json (or manifest.json) are added on load,
 // and models the user drops in are added at runtime.
-const MODELS: Record<string, { label: string; url: string }> = {};
+type ModelEntry = { label: string; url: string; sha?: string; icon?: string; character?: string; variant?: string; tags?: string[] };
+const MODELS: Record<string, ModelEntry> = {};
 const MAX_LOCAL_BYTES = 300 * 1024 * 1024;
 let localCount = 0;
 
@@ -20,7 +23,11 @@ const loader = new GLTFLoader();
 const cache = new Map<string, Promise<GLTF>>();
 const loadGLB = (key: string) => {
   if (!cache.has(key)) {
-    const p = loader.loadAsync(MODELS[key].url);
+    const entry = MODELS[key];
+    // Files from the user's computer are read directly; catalog files are downloaded once, cached and checksum-verified.
+    const p = entry.url.startsWith('blob:')
+      ? loader.loadAsync(entry.url)
+      : fetchModel(entry.url, entry.sha).then((buf) => loader.parseAsync(buf, ''));
     p.catch(() => cache.delete(key));
     cache.set(key, p);
   }
@@ -232,14 +239,10 @@ export default function Viewer() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/models/manifest.json');
-        if (res.ok) {
-          const list = (await res.json()) as Record<string, { label?: string; url: string }>;
-          for (const [k, v] of Object.entries(list)) {
-            if (v && typeof v.url === 'string' && v.url.startsWith('/')) MODELS[k] = { label: v.label ?? k, url: v.url };
-          }
+        for (const e of await loadCatalog()) {
+          MODELS[e.id] = { label: e.label, url: e.url, sha: e.sha, icon: e.icon, character: e.character, variant: e.variant, tags: e.tags };
         }
-      } catch { /* no manifest: start empty */ }
+      } catch { /* no catalog: start empty */ }
       setRegistryVersion((v) => v + 1);
       const q = new URLSearchParams(location.search);
       const m = q.get('model');
@@ -415,6 +418,8 @@ export default function Viewer() {
   // Shareable URL state.
   useEffect(() => {
     if (!ready || !anim) return;
+    // Models loaded from the user's computer only exist in this browser, so they can't go in a shareable link.
+    if (model.startsWith('local') || motion.startsWith('local')) { history.replaceState(null, '', location.pathname); return; }
     const p = new URLSearchParams({ model, motion, animation: anim });
     history.replaceState(null, '', '?' + p.toString());
   }, [ready, model, motion, anim]);
@@ -438,6 +443,19 @@ export default function Viewer() {
         <h3 style={{ margin: 0 }}>Motion Swap Viewer</h3>
         <input ref={fileInput} type="file" accept=".glb,.vrm" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
         <button style={{ ...select, cursor: 'pointer' }} onClick={() => fileInput.current?.click()}>Add model file… (or drag &amp; drop)</button>
+        <Section title="Library" open>
+          <Library
+            entries={Object.entries(MODELS).map(([id, m]): LibraryEntry => ({ id, label: m.label, url: m.url, icon: m.icon, character: m.character, variant: m.variant, tags: m.tags }))}
+            model={model}
+            motion={motion}
+            onPick={(id, target) => {
+              // Until both slots are filled, a pick fills the empty one too so the viewer can start.
+              if (target !== 'motion' || !MODELS[model]) setModel(id);
+              if (target !== 'model' || !MODELS[motion]) setMotion(id);
+            }}
+          />
+        </Section>
+
         <Section title="Character" open>
         <label style={label}>Model
           <select style={select} value={model} onChange={(e) => setModel(e.target.value)}>

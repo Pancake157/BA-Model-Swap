@@ -9,3 +9,5 @@ public/models/*.glb
 public/models/*.vrm
 public/models/*.gltf
 public/models/manifest.json
+public/models/catalog.json
+public/models/icons/

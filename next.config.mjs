@@ -2,16 +2,24 @@
 // React's dev mode needs eval() for debugging. Production builds never use it, so it stays blocked there.
 const isDev = process.env.NODE_ENV !== 'production';
 
+// Extra hosts your catalog downloads models and icons from (space-separated https origins), e.g.
+//   ASSET_HOSTS="https://cdn.jsdelivr.net https://models.example.com"
+// Set it in .env.local for development and in your host's environment settings for production.
+const assetHosts = (process.env.ASSET_HOSTS ?? '')
+  .split(/\s+/)
+  .filter((h) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(h))
+  .join(' ');
+
 const csp = [
   "default-src 'self'",
   // Next.js injects small inline scripts/styles; React/three use inline styles.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${assetHosts}`.trim(),
   "media-src 'self' blob:",
   "font-src 'self'",
   // blob: is needed to read model files the user loads from their own computer.
-  "connect-src 'self' blob: data:",
+  `connect-src 'self' blob: data: ${assetHosts}`.trim(),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
